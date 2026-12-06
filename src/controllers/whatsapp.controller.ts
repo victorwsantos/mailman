@@ -1,15 +1,18 @@
 import { Request, Response } from 'express';
 import { ZodError } from 'zod';
-import { WhatsAppRequestDto } from '../dtos/whatsapp-request.dto';
+import type { WhatsAppMessageData, WhatsAppRequestDtoFactory } from '../dtos/whatsapp-request.dto';
 import type { WhatsAppMessageSender } from '../services/whatsapp';
 
 export class WhatsAppController {
-    constructor(private readonly whatsappService: WhatsAppMessageSender) {}
+    constructor(
+        private readonly requestDtoFactory: WhatsAppRequestDtoFactory,
+        private readonly whatsappService: WhatsAppMessageSender,
+    ) {}
 
     public readonly send = async (req: Request, res: Response): Promise<void> => {
-        let dto: WhatsAppRequestDto;
+        let data: WhatsAppMessageData;
         try {
-            dto = new WhatsAppRequestDto(req.body);
+            data = this.requestDtoFactory.create(req.body).data;
         } catch (error) {
             if (error instanceof ZodError) {
                 res.status(400).json({
@@ -22,17 +25,17 @@ export class WhatsAppController {
         }
 
         try {
-            const receipt = await this.whatsappService.send(dto.data);
+            const receipt = await this.whatsappService.send(data);
             res.status(200).json({
                 success: true,
-                messageSid: receipt.sid,
+                messageId: receipt.id,
                 status: receipt.status,
             });
         } catch (error) {
-            const twilioCode = typeof error === 'object' && error !== null && 'code' in error
+            const apiCode = typeof error === 'object' && error !== null && 'code' in error
                 ? String(error.code)
                 : undefined;
-            console.error('Falha no serviço de WhatsApp:', twilioCode || 'erro não classificado');
+            console.error('Falha no serviço de WhatsApp da Meta:', apiCode || 'erro não classificado');
             res.status(502).json({ error: 'Não foi possível enviar a mensagem de WhatsApp.' });
         }
     };

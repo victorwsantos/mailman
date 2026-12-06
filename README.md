@@ -4,7 +4,7 @@ Serviço central de envio de e-mails para a LP e o backend.
 
 ## Configuração
 
-Configure no Mailman `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAILMAN_API_KEY` e, opcionalmente, `PORT`. Configure também `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` e `TWILIO_WHATSAPP_FROM` (sender habilitado para WhatsApp, no formato `whatsapp:+...`). Configure `MAILMAN_URL` (URL base do Mailman) e a mesma `MAILMAN_API_KEY` nos ambientes de servidor da LP e do BE. Não exponha a chave no navegador.
+Configure no Mailman `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAILMAN_API_KEY` e, opcionalmente, `PORT`. Para WhatsApp via Meta Cloud API, configure `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_PHONE_NUMBER_ID` e `META_WHATSAPP_API_VERSION` (padrão `v27.0`). Configure `MAILMAN_URL` (URL base do Mailman) e a mesma `MAILMAN_API_KEY` nos ambientes de servidor da LP e do BE. Não exponha a chave no navegador.
 
 ## Endpoint
 
@@ -39,18 +39,28 @@ O formato da LP dispara uma notificação para `SMTP_FROM` e uma confirmação p
 
 `POST /api/notifications/whatsapp`, autenticado pelo mesmo cabeçalho `x-api-key`.
 
-Envie `to` em formato E.164 (com ou sem o prefixo `whatsapp:`), `contentSid` de um template aprovado no Twilio e, quando necessário, um objeto `variables` cujas chaves correspondam aos placeholders do template:
+Envie os dados do cliente e o template aprovado na Meta. `customer.phone` deve estar em formato E.164; `template.components` segue a estrutura de componentes e parâmetros da Cloud API:
 
 ```json
 {
   "type": "utility",
-  "to": "+5511999999999",
-  "contentSid": "HX0123456789abcdef0123456789abcdef",
-  "variables": {
-    "1": "12345",
-    "2": "05/12/2026"
+  "customer": {
+    "name": "Ana Silva",
+    "phone": "+5511999999999"
+  },
+  "template": {
+    "name": "order_confirmation",
+    "language": "pt_BR",
+    "components": [
+      {
+        "type": "body",
+        "parameters": [
+          { "type": "text", "text": "Ana Silva" }
+        ]
+      }
+    ]
   }
 }
 ```
 
-Os tipos `utility`, `marketing` e `authentication` encaminham mensagens por Content Templates. A categoria precisa corresponder à categoria aprovada para o template no Twilio. Mensagens Utility são o caso inicial previsto. O endpoint retorna o SID e o status da mensagem criada no Twilio.
+Os tipos `utility`, `marketing` e `authentication` são despachados por métodos separados no serviço. A categoria precisa corresponder à categoria aprovada para o template no WhatsApp Manager. O endpoint retorna o ID e o status retornados pela Meta.
