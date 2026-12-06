@@ -2,6 +2,7 @@ export const clientsConfig = {
     twilio: {
         accountSid: process.env.TWILIO_ACCOUNT_SID,
         authToken: process.env.TWILIO_AUTH_TOKEN,
+        whatsappFrom: process.env.TWILIO_WHATSAPP_FROM,
     },
     smtp: {
         host: process.env.SMTP_HOST,
